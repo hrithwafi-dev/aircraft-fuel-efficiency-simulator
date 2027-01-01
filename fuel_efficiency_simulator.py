@@ -14,8 +14,9 @@ AIRSPEED = 100.0             # m/s
 FLIGHT_TIME = 10 * 60 * 60   # seconds
 TIME_STEP = 10.0             # seconds
 
-# Aircraft and wing properties
-BASE_AIRCRAFT_MASS = 4000.0  # kg, mass at the start of the simulation
+# Aircraft properties
+BASE_AIRCRAFT_MASS = 4000.0  # kg, dry aircraft mass before wing additions
+INITIAL_FUEL_MASS = 3000.0   # kg, hypothetical starting fuel load
 WING_AREA = 30.0             # m^2
 GRAVITY = 9.81               # m/s^2
 
@@ -28,23 +29,38 @@ ZERO_LIFT_DRAG_COEFFICIENT = 0.02
 
 # Hypothetical wing configurations
 WING_DESIGNS = {
-    "Wing A": {
-        "wingspan": 12.0,
-        "additional_mass": 0.0,
-    },
-    "Wing B": {
-        "wingspan": 15.0,
-        "additional_mass": 300.0,
-    },
-    "Wing C": {
-        "wingspan": 20.0,
-        "additional_mass": 1000.0,
-    },
+    "Wing A": {"wingspan": 12.0, "additional_mass": 0.0},
+    "Wing B": {"wingspan": 15.0, "additional_mass": 300.0},
+    "Wing C": {"wingspan": 20.0, "additional_mass": 1000.0},
 }
+
+
+def validate_design(design):
+    """Check that a wing design contains physically valid input values."""
+    if not isinstance(design, dict):
+        raise TypeError("Design must be provided as a dictionary.")
+
+    for key in ("wingspan", "additional_mass"):
+        if key not in design:
+            raise ValueError(f"Design is missing '{key}'.")
+
+        value = design[key]
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"'{key}' must be a finite number.")
+
+    if design["wingspan"] <= 0:
+        raise ValueError("Wingspan must be greater than zero.")
+    if design["additional_mass"] < 0:
+        raise ValueError("Additional structural mass cannot be negative.")
 
 
 def calculate_aerodynamics(mass, wingspan):
     """Calculate lift and drag for steady, level flight at the set airspeed."""
+    if not math.isfinite(mass) or mass <= 0:
+        raise ValueError("Aircraft mass must be a positive finite number.")
+    if not math.isfinite(wingspan) or wingspan <= 0:
+        raise ValueError("Wingspan must be a positive finite number.")
+
     dynamic_pressure = 0.5 * AIR_DENSITY * AIRSPEED**2
     aspect_ratio = wingspan**2 / WING_AREA
     weight = mass * GRAVITY
@@ -70,12 +86,17 @@ def calculate_aerodynamics(mass, wingspan):
 
 
 def simulate_flight(wing_name, design, time_step=TIME_STEP):
-    """Estimate fuel burn while updating aircraft mass throughout the flight."""
-    if time_step <= 0:
-        raise ValueError("Time step must be greater than zero.")
+    """Estimate fuel burn while tracking fuel and aircraft mass separately."""
+    validate_design(design)
 
-    wingspan = design["wingspan"]
-    initial_mass = BASE_AIRCRAFT_MASS + design["additional_mass"]
+    if not isinstance(time_step, (int, float)):
+        raise ValueError("Time step must be a positive finite number.")
+    if not math.isfinite(time_step) or time_step <= 0:
+        raise ValueError("Time step must be a positive finite number.")
+
+    dry_mass = BASE_AIRCRAFT_MASS + design["additional_mass"]
+    current_fuel = INITIAL_FUEL_MASS
+    initial_mass = dry_mass + current_fuel
     current_mass = initial_mass
 
     elapsed_time = 0.0
@@ -84,7 +105,7 @@ def simulate_flight(wing_name, design, time_step=TIME_STEP):
 
     while elapsed_time < FLIGHT_TIME:
         step = min(time_step, FLIGHT_TIME - elapsed_time)
-        aero = calculate_aerodynamics(current_mass, wingspan)
+        aero = calculate_aerodynamics(current_mass, design["wingspan"])
 
         if initial_drag is None:
             initial_drag = aero["drag"]
@@ -93,21 +114,26 @@ def simulate_flight(wing_name, design, time_step=TIME_STEP):
         fuel_flow = TSFC * aero["drag"]
         fuel_burn = fuel_flow * step
 
-        fuel_consumed += fuel_burn
-        current_mass -= fuel_burn
-        elapsed_time += step
-
-        if current_mass <= 0:
+        if fuel_burn > current_fuel:
             raise RuntimeError(
-                f"{wing_name} consumed more fuel than its modelled mass."
+                f"{wing_name} runs out of fuel before the "
+                f"{FLIGHT_TIME / 3600:.1f}-hour flight is complete."
             )
 
-    final_aero = calculate_aerodynamics(current_mass, wingspan)
+        fuel_consumed += fuel_burn
+        current_fuel -= fuel_burn
+        current_mass = dry_mass + current_fuel
+        elapsed_time += step
+
+    final_aero = calculate_aerodynamics(current_mass, design["wingspan"])
     flight_hours = FLIGHT_TIME / 3600.0
 
     return {
+        "dry_mass": dry_mass,
         "initial_mass": initial_mass,
         "final_mass": current_mass,
+        "initial_fuel": INITIAL_FUEL_MASS,
+        "fuel_remaining": current_fuel,
         "fuel_consumed": fuel_consumed,
         "average_fuel_per_hour": fuel_consumed / flight_hours,
         "initial_drag": initial_drag,
@@ -117,8 +143,8 @@ def simulate_flight(wing_name, design, time_step=TIME_STEP):
     }
 
 
-def find_break_even_mass(target_fuel, wingspan, low=0.0, high=3000.0):
-    """Find Wing C's added mass where its fuel use matches a target design."""
+def find_break_even_mass(target_fuel, wingspan, low=0.0, high=2500.0):
+    """Find added mass where Wing C fuel use matches a target design."""
     def fuel_for_added_mass(additional_mass):
         design = {
             "wingspan": wingspan,
@@ -153,19 +179,22 @@ def find_break_even_mass(target_fuel, wingspan, low=0.0, high=3000.0):
 
 def print_results(results):
     """Print the engineering comparison and fuel-efficiency ranking."""
-    print("\n" + "=" * 58)
+    print("\n" + "=" * 62)
     print("             AIRCRAFT ENGINEERING REPORT")
-    print("=" * 58)
+    print("=" * 62)
+    print(f"Initial fuel load for each design: {INITIAL_FUEL_MASS:.1f} kg")
 
     print("\n1. WING CONFIGURATION RESULTS")
     for name, result in results.items():
         print(f"\n{name}")
         print(f"  Initial aircraft mass: {result['initial_mass']:.2f} kg")
         print(f"  Final aircraft mass:   {result['final_mass']:.2f} kg")
+        print(f"  Dry aircraft mass:     {result['dry_mass']:.2f} kg")
+        print(f"  Fuel consumed:         {result['fuel_consumed']:.2f} kg")
+        print(f"  Fuel remaining:        {result['fuel_remaining']:.2f} kg")
         print(f"  Aspect ratio:          {result['aspect_ratio']:.2f}")
         print(f"  Initial drag:          {result['initial_drag']:.2f} N")
         print(f"  Final drag:            {result['final_drag']:.2f} N")
-        print(f"  Fuel over 10 hours:    {result['fuel_consumed']:.2f} kg")
         print(
             "  Average fuel per hour: "
             f"{result['average_fuel_per_hour']:.2f} kg/h"
@@ -198,13 +227,13 @@ def print_results(results):
         "  This conclusion applies only to the assumptions and "
         "simplifications used in this model."
     )
-    print("=" * 58)
+    print("=" * 62)
 
 
 def create_mass_sensitivity_graph(results):
     """Plot Wing C fuel use against its additional structural mass."""
     wing_b_fuel = results["Wing B"]["fuel_consumed"]
-    additional_masses = list(range(0, 3001, 25))
+    additional_masses = list(range(0, 2501, 25))
     fuel_values = []
 
     for additional_mass in additional_masses:
