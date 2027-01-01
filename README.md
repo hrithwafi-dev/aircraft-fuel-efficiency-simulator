@@ -11,8 +11,9 @@ The simulator calculates:
 - Lift coefficient required for steady, level flight
 - Induced drag coefficient
 - Total aerodynamic drag
-- Estimated fuel consumption
+- Fuel consumption with the modelled aircraft mass updated as fuel is burned
 - Fuel-consumption differences between configurations
+- A structural-mass break-even estimate
 
 ## Engineering Model
 
@@ -42,11 +43,11 @@ The model uses the following relationships:
 
 `D = q × S × CD`
 
-**Estimated fuel consumed**
+**Fuel flow rate**
 
-`Fuel = TSFC × Thrust × Time`
+`Fuel flow = TSFC × Thrust`
 
-The implementation assumes required thrust is equal to aerodynamic drag in steady, level flight.
+The model assumes required thrust is equal to aerodynamic drag in steady, level flight. Fuel is burned in 10-second time steps, and the modelled aircraft mass is reduced by the fuel burned during each step.
 
 ## Wing Configurations
 
@@ -62,13 +63,15 @@ All configurations use a wing area of 30 m². The additional structural masses a
 
 Estimated fuel consumption over the modelled 10-hour flight:
 
-| Design | Drag (N) | Fuel consumption (kg) |
+| Design | Starting mass (kg) | Fuel consumption (kg) |
 |---|---:|---:|
-| Wing A | 4,328.76 | 2,493.37 |
-| Wing B | 4,158.52 | 2,395.31 |
-| Wing C | 4,042.74 | 2,328.62 |
+| Wing A | 4,000 | 2,314.11 |
+| Wing B | 4,300 | 2,272.36 |
+| Wing C | 5,000 | 2,246.90 |
 
-Within the assumptions of this model, Wing C has the lowest estimated fuel consumption. It uses approximately 164.75 kg less fuel than Wing A over the modelled flight.
+Within the assumptions of this model, Wing C has the lowest estimated fuel consumption. It uses approximately 67.21 kg less fuel than Wing A over the modelled flight.
+
+The break-even analysis estimates that Wing C can carry approximately 1,383.9 kg of additional structural mass before its modelled fuel consumption reaches that of Wing B.
 
 ## Fuel Consumption vs. Additional Structural Mass
 
@@ -85,9 +88,9 @@ The model assumes:
 - Constant wing area and zero-lift drag coefficient across configurations.
 - Simplified, hypothetical additional structural masses.
 - Required thrust equal to drag.
-- No change in aircraft mass as fuel is consumed.
+- The stated starting mass is the initial gross mass available to the simulation.
 
-It does not model structural bending loads, detailed engine maps, compressibility, viscous flow effects, aeroelasticity, or changes in aerodynamic efficiency with operating conditions. The results should therefore be interpreted as a controlled comparison within the model, not as a prediction for a real aircraft.
+The model does not define a separate dry aircraft mass, minimum landing mass, or usable fuel capacity. Consequently, although fuel burn reduces the simulated mass, the results do not verify that a real aircraft could carry or burn the calculated fuel quantity. It also omits structural bending loads, detailed engine maps, compressibility, viscous flow effects, aeroelasticity, and changes in aerodynamic efficiency with operating conditions. Results should be interpreted only as a controlled comparison within this simplified model.
 
 ## Technologies
 
