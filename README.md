@@ -1,112 +1,106 @@
 # Aircraft Fuel Efficiency Simulator
 
-A Python-based aerospace engineering project investigating how wing geometry and structural weight affect aircraft drag and fuel consumption.
+A Python-based aerospace engineering project investigating how wing geometry and additional structural mass affect aerodynamic drag and estimated fuel consumption.
 
 ## Project Overview
 
-This project explores how different aircraft wing designs affect aerodynamic efficiency and fuel consumption.
-
-Three wing configurations with different wingspans are compared using Python.
+This project compares three hypothetical wing configurations with different wingspans. It investigates whether the reduction in induced drag from a higher aspect ratio can offset the additional mass assigned to a longer wing.
 
 The simulator calculates:
 - Wing aspect ratio
-- Required lift coefficient
+- Lift coefficient required for steady, level flight
 - Induced drag coefficient
 - Total aerodynamic drag
 - Estimated fuel consumption
-- Fuel savings between wing designs
+- Fuel-consumption differences between configurations
 
-The main objective is to investigate whether increasing wingspan can reduce fuel consumption enough to compensate for additional structural weight.
+## Engineering Model
 
-## Engineering Principles
+The model uses the following relationships:
 
-The simulator uses fundamental aerospace engineering equations:
+**Dynamic pressure**
 
-**1. Dynamic Pressure**
+`q = 0.5 × ρ × V²`
 
-q = ½ρV²
+**Wing aspect ratio**
 
-**2. Wing Aspect Ratio**
+`AR = b² / S`
 
-AR = b² / S
+**Lift coefficient for steady, level flight**
 
-**3. Lift Coefficient Required for Level Flight**
+`CL = W / (qS)`
 
-CL = W / (qS)
+**Induced drag coefficient**
 
-**4. Induced Drag Coefficient**
+`CDi = CL² / (π × e × AR)`
 
-CDi = CL² / (πeAR)
+**Total drag coefficient**
 
-**5. Total Drag Coefficient**
+`CD = CD0 + CDi`
 
-CD = CD0 + CDi
+**Aerodynamic drag**
 
-**6. Aerodynamic Drag**
+`D = q × S × CD`
 
-D = qSCD
+**Estimated fuel consumed**
 
-**7. Fuel Consumption**
+`Fuel = TSFC × Thrust × Time`
 
-Fuel = TSFC × Thrust × Flight Time
+The implementation assumes required thrust is equal to aerodynamic drag in steady, level flight.
 
 ## Wing Configurations
 
-The simulator compares three hypothetical wing designs:
-
-| Design | Wingspan | Additional Structural Mass |
+| Design | Wingspan | Additional structural mass |
 |---|---:|---:|
 | Wing A | 12 m | 0 kg |
 | Wing B | 15 m | 300 kg |
-| Wing C | 20 m | 1000 kg |
+| Wing C | 20 m | 1,000 kg |
 
-All three designs use the same wing area of 30 m².
-
-The additional structural masses are hypothetical values used to investigate the trade-off between aerodynamic efficiency and structural weight.
+All configurations use a wing area of 30 m². The additional structural masses are hypothetical inputs, not measured structural estimates.
 
 ## Results
 
-The simulator produced the following estimated fuel consumption over a 10-hour flight:
+Estimated fuel consumption over the modelled 10-hour flight:
 
-| Design | Drag (N) | Fuel Consumption (kg) |
+| Design | Drag (N) | Fuel consumption (kg) |
 |---|---:|---:|
-| Wing A | 4328.76 | 2493.37 |
-| Wing B | 4158.52 | 2395.31 |
-| Wing C | 4042.74 | 2328.62 |
+| Wing A | 4,328.76 | 2,493.37 |
+| Wing B | 4,158.52 | 2,395.31 |
+| Wing C | 4,042.74 | 2,328.62 |
 
-Wing C produced the lowest estimated fuel consumption despite having the greatest structural mass.
+Within the assumptions of this model, Wing C has the lowest estimated fuel consumption. It uses approximately 164.75 kg less fuel than Wing A over the modelled flight.
 
-Compared with Wing A, Wing C saved approximately 164.75 kg of fuel over the simulated flight.
+## Fuel Consumption vs. Additional Structural Mass
+
+![Fuel consumption versus additional structural mass](fuel_consumption_graph.png)
 
 ## Limitations
 
-This simulator is an educational engineering model, not a certified aircraft performance prediction tool.
+This is an educational, simplified model and is not suitable for aircraft design certification or real-world performance prediction.
 
 The model assumes:
-- Constant airspeed throughout the flight.
+- Constant airspeed and air density.
 - Steady, level flight.
 - Constant specific fuel consumption.
-- Identical wing area and zero-lift drag coefficient for all designs.
-- Simplified structural mass estimates.
-- No changes in aircraft mass as fuel is consumed.
+- Constant wing area and zero-lift drag coefficient across configurations.
+- Simplified, hypothetical additional structural masses.
+- Required thrust equal to drag.
+- No change in aircraft mass as fuel is consumed.
 
-It does not account for detailed engine performance, structural bending loads, compressibility effects, or real-world aerodynamic interactions.
+It does not model structural bending loads, detailed engine maps, compressibility, viscous flow effects, aeroelasticity, or changes in aerodynamic efficiency with operating conditions. The results should therefore be interpreted as a controlled comparison within the model, not as a prediction for a real aircraft.
 
-## Technologies Used
+## Technologies
 
 - Python
-- NumPy
 - Matplotlib
 
 ## How to Run
 
-1. Install the required dependencies:
+1. Install Python 3.
+2. Install the dependency:
 
-   `pip install -r requirements.txt`
+   `python -m pip install -r requirements.txt`
 
-2. Run the simulator:
+3. Run the simulator from the project directory:
 
    `python fuel_efficiency_simulator.py`
-   
-   pip install -r requirements.txt
-python fuel_efficiency_simulator.py
